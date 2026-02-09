@@ -77,14 +77,39 @@
           return;
         }
         let confidenceSum = 0;
-        items.forEach(({ match, prediction }) => {
+        items.forEach(({ match, prediction, features }) => {
           const home = match.home_team.name;
           const away = match.away_team.name;
           const date = new Date(match.match_date).toLocaleDateString();
           const homeWin = prediction?.home_win ? Math.round(prediction.home_win * 100) : 0;
           const awayWin = prediction?.away_win ? Math.round(prediction.away_win * 100) : 0;
           const draw = prediction?.draw ? Math.round(prediction.draw * 100) : 0;
+          const over = prediction?.over_2_5 ? Math.round(prediction.over_2_5 * 100) : 0;
+          const btts = prediction?.btts_yes ? Math.round(prediction.btts_yes * 100) : 0;
           confidenceSum += Math.max(homeWin, awayWin, draw);
+
+          const featureItems = (features || []).length ? features : [];
+          const topFeatures = [...featureItems]
+            .sort((a, b) => Math.abs(b.feature_value) - Math.abs(a.feature_value))
+            .slice(0, 3)
+            .map(
+              (feature) => `
+                <div>
+                  <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>${feature.feature_key.replace(/_/g, " ")}</span>
+                    <span>${feature.feature_value.toFixed(2)}</span>
+                  </div>
+                  <div class="h-2 bg-slate-800 rounded mt-1">
+                    <div class="h-2 bg-emerald-500 rounded" style="width: ${Math.min(
+                      100,
+                      Math.abs(feature.feature_value) * 20
+                    )}%"></div>
+                  </div>
+                </div>
+              `
+            )
+            .join("");
+
           const card = document.createElement("div");
           card.className = "bg-slate-900 border border-slate-800 rounded-xl p-4";
           card.innerHTML = `
@@ -99,6 +124,14 @@
               <div class="bg-slate-800 rounded p-2">Home ${homeWin}%</div>
               <div class="bg-slate-800 rounded p-2">Draw ${draw}%</div>
               <div class="bg-slate-800 rounded p-2">Away ${awayWin}%</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-3 text-xs text-slate-300">
+              <div class="bg-slate-800 rounded p-2">Over 2.5 ${over}%</div>
+              <div class="bg-slate-800 rounded p-2">BTTS ${btts}%</div>
+            </div>
+            <div class="mt-4">
+              <p class="text-xs uppercase text-slate-400 tracking-widest">Feature impact</p>
+              <div class="mt-2 grid gap-2">${topFeatures || '<p class="text-xs text-slate-500">No features</p>'}</div>
             </div>
           `;
           matchList.appendChild(card);

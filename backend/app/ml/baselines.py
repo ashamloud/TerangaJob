@@ -12,8 +12,8 @@ class BaselineModels:
 
 
 def build_models() -> BaselineModels:
-    logistic = LogisticRegression(max_iter=200)
-    random_forest = RandomForestClassifier(n_estimators=200, random_state=42)
+    logistic = LogisticRegression(max_iter=500, multi_class="multinomial")
+    random_forest = RandomForestClassifier(n_estimators=300, random_state=42)
     return BaselineModels(logistic=logistic, random_forest=random_forest)
 
 

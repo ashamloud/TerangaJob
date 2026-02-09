@@ -34,8 +34,25 @@ def main():
         for _, row in frame.iterrows():
             home = upsert_team(db, row["home_team"])
             away = upsert_team(db, row["away_team"])
+            match_date = pd.to_datetime(row["match_date"]).date()
+            existing = (
+                db.query(Match)
+                .filter(
+                    Match.match_date == match_date,
+                    Match.home_team_id == home.id,
+                    Match.away_team_id == away.id,
+                )
+                .first()
+            )
+            if existing:
+                existing.home_score = int(row["home_score"])
+                existing.away_score = int(row["away_score"])
+                existing.competition = row.get("competition")
+                existing.season = row.get("season")
+                existing.status = "finished"
+                continue
             match = Match(
-                match_date=pd.to_datetime(row["match_date"]).date(),
+                match_date=match_date,
                 home_team_id=home.id,
                 away_team_id=away.id,
                 home_score=int(row["home_score"]),

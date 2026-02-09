@@ -1,7 +1,7 @@
 from datetime import date
 from typing import List
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TeamBase(BaseModel):
@@ -41,9 +41,18 @@ class PredictionBase(BaseModel):
         from_attributes = True
 
 
+class FeatureSnapshotBase(BaseModel):
+    feature_key: str
+    feature_value: float
+
+    class Config:
+        from_attributes = True
+
+
 class MatchWithPrediction(BaseModel):
     match: MatchBase
     prediction: PredictionBase | None
+    features: List[FeatureSnapshotBase] = Field(default_factory=list)
 
 
 class MatchesResponse(BaseModel):

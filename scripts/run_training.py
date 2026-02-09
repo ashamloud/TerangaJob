@@ -16,6 +16,8 @@ def load_matches(db: Session) -> pd.DataFrame:
     payload = [
         {
             "match_date": row.match_date,
+            "home_team_id": row.home_team_id,
+            "away_team_id": row.away_team_id,
             "home_score": row.home_score,
             "away_score": row.away_score,
         }

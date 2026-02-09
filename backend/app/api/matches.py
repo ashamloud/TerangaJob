@@ -18,5 +18,6 @@ def list_matches(db: Session = Depends(get_db)):
             .order_by(models.Prediction.created_at.desc())
             .first()
         )
-        items.append(schemas.MatchWithPrediction(match=match, prediction=prediction))
+        features = db.query(models.FeatureSnapshot).filter(models.FeatureSnapshot.match_id == match.id).all()
+        items.append(schemas.MatchWithPrediction(match=match, prediction=prediction, features=features))
     return schemas.MatchesResponse(items=items)

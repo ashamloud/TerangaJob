@@ -63,10 +63,11 @@ Implement new loaders by extending `BaseIngestor` in `backend/app/ingestion`.
 
 Feature generation lives in `backend/app/features.py` and currently includes:
 
-- Rolling form features
+- Rolling attack/defense form features
 - Home/away advantage metrics
+- Fatigue indicators and squad-strength proxy
 
-Extend `build_feature_set` with fatigue, player impact, or contextual factors as needed.
+Extend `build_feature_set` with player impact or contextual factors as needed.
 
 ## ML Pipeline
 
