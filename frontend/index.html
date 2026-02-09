@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TerangaMatch Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen">
+    <div class="max-w-6xl mx-auto px-6 py-10">
+      <header class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 class="text-3xl font-semibold">TerangaMatch Predictions</h1>
+          <p class="text-slate-400">Live probabilities and form-based insights.</p>
+        </div>
+        <div class="flex gap-2">
+          <input
+            id="apiBase"
+            class="bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm"
+            value="http://localhost:8000"
+          />
+          <button
+            id="refresh"
+            class="bg-emerald-500 text-slate-900 font-semibold px-4 py-2 rounded"
+          >
+            Refresh
+          </button>
+        </div>
+      </header>
+
+      <section class="mt-8 grid gap-6 md:grid-cols-3">
+        <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+          <h2 class="text-lg font-semibold">Model Health</h2>
+          <p id="modelStatus" class="text-slate-400 text-sm mt-2">Loading...</p>
+        </div>
+        <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+          <h2 class="text-lg font-semibold">Confidence Index</h2>
+          <p id="confidence" class="text-slate-400 text-sm mt-2">0%</p>
+        </div>
+        <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+          <h2 class="text-lg font-semibold">Next Update</h2>
+          <p class="text-slate-400 text-sm mt-2">Daily 06:00 UTC</p>
+        </div>
+      </section>
+
+      <section class="mt-10">
+        <h2 class="text-xl font-semibold mb-4">Upcoming Matches</h2>
+        <div id="matchList" class="grid gap-4"></div>
+      </section>
+    </div>
+
+    <script>
+      const matchList = document.getElementById("matchList");
+      const modelStatus = document.getElementById("modelStatus");
+      const confidence = document.getElementById("confidence");
+      const refreshButton = document.getElementById("refresh");
+      const apiBaseInput = document.getElementById("apiBase");
+
+      async function fetchMatches() {
+        const base = apiBaseInput.value.trim();
+        const response = await fetch(`${base}/matches/`);
+        const payload = await response.json();
+        return payload.items || [];
+      }
+
+      async function fetchModels() {
+        const base = apiBaseInput.value.trim();
+        const response = await fetch(`${base}/models/status`);
+        return await response.json();
+      }
+
+      function renderMatches(items) {
+        matchList.innerHTML = "";
+        if (!items.length) {
+          matchList.innerHTML = '<p class="text-slate-400">No matches available.</p>';
+          confidence.textContent = "0%";
+          return;
+        }
+        let confidenceSum = 0;
+        items.forEach(({ match, prediction }) => {
+          const home = match.home_team.name;
+          const away = match.away_team.name;
+          const date = new Date(match.match_date).toLocaleDateString();
+          const homeWin = prediction?.home_win ? Math.round(prediction.home_win * 100) : 0;
+          const awayWin = prediction?.away_win ? Math.round(prediction.away_win * 100) : 0;
+          const draw = prediction?.draw ? Math.round(prediction.draw * 100) : 0;
+          confidenceSum += Math.max(homeWin, awayWin, draw);
+          const card = document.createElement("div");
+          card.className = "bg-slate-900 border border-slate-800 rounded-xl p-4";
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm text-slate-400">${date}</p>
+                <h3 class="text-lg font-semibold">${home} vs ${away}</h3>
+              </div>
+              <span class="text-emerald-400 font-semibold">${homeWin}%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-4 text-sm">
+              <div class="bg-slate-800 rounded p-2">Home ${homeWin}%</div>
+              <div class="bg-slate-800 rounded p-2">Draw ${draw}%</div>
+              <div class="bg-slate-800 rounded p-2">Away ${awayWin}%</div>
+            </div>
+          `;
+          matchList.appendChild(card);
+        });
+        const avg = Math.round(confidenceSum / items.length);
+        confidence.textContent = `${avg}%`;
+      }
+
+      function renderModelStatus(models) {
+        if (!models.length) {
+          modelStatus.textContent = "No models registered";
+          return;
+        }
+        const active = models.find((model) => model.is_active) || models[0];
+        modelStatus.textContent = `${active.name} (${active.version}) log-loss ${active.metric?.toFixed(3) || "-"}`;
+      }
+
+      async function refresh() {
+        const [matches, models] = await Promise.all([fetchMatches(), fetchModels()]);
+        renderMatches(matches);
+        renderModelStatus(models);
+      }
+
+      refreshButton.addEventListener("click", refresh);
+      refresh();
+    </script>
+  </body>
+</html>
